@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recuperar Contraseña</title>
+    <!-- Importar la fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Cargar cliente de Supabase desde un CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --panel-bg: rgba(20, 22, 30, 0.7);
+            --accent-color: #45f3ff;
+            --text-main: #ffffff;
+            --text-muted: #a0a5b1;
+            --error-color: #ff4c4c;
+            --success-color: #4cff7f;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(69, 243, 255, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(138, 43, 226, 0.08), transparent 25%);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        /* Micro-animación de fondo sutil */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.02) 0%, transparent 100%);
+            z-index: -1;
+            animation: pulseBg 8s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulseBg {
+            0% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            transform: translateY(20px);
+            opacity: 0;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideUp {
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        h2 {
+            margin: 0 0 10px 0;
+            font-size: 28px;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #fff, var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            margin: 0 0 30px 0;
+            color: var(--text-muted);
+            font-size: 14px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 16px;
+            font-family: inherit;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: var(--accent-color);
+            background: rgba(0, 0, 0, 0.4);
+            box-shadow: 0 0 15px rgba(69, 243, 255, 0.15);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background: var(--accent-color);
+            color: #000;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(69, 243, 255, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(69, 243, 255, 0.4);
+            background: #6cf6ff;
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            background: #333;
+            color: #777;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        #status-msg {
+            margin-top: 20px;
+            font-size: 14px;
+            text-align: center;
+            font-weight: 500;
+            min-height: 20px;
+            transition: opacity 0.3s;
+        }
+
+        .error { color: var(--error-color); }
+        .success { color: var(--success-color); }
+        .loading { color: var(--accent-color); }
+
+        #main-form {
+            display: none;
+        }
+        
+        #invalid-token-view {
+            display: none;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="glass-panel">
+            <h2>Actualizar Contraseña</h2>
+            
+            <div id="invalid-token-view">
+                <p class="subtitle" style="color: var(--error-color); margin-top: 20px;">
+                    El enlace es inválido o ha expirado. Por favor, solicita uno nuevo desde el juego.
+                </p>
+            </div>
+
+            <div id="main-form">
+                <p class="subtitle">Ingresa tu nueva contraseña para recuperar el acceso a tu cuenta.</p>
+                <div class="input-group">
+                    <input type="password" id="new-password" placeholder="Nueva contraseña" minlength="6" required>
+                </div>
+                <button class="btn" id="submit-btn" onclick="updatePassword()">Guardar Contraseña</button>
+            </div>
+
+            <div id="status-msg"></div>
+        </div>
+    </div>
+
+    <script>
+        // INICIALIZACIÓN DE SUPABASE
+        const SUPABASE_URL = 'https://xeeksznyqzpmfbvpckxv.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_fGN8wKydQMJMVBw2MlpzEg_nQ-HNF3R';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Referencias a la UI
+        const statusMsg = document.getElementById('status-msg');
+        const submitBtn = document.getElementById('submit-btn');
+        const passwordInput = document.getElementById('new-password');
+        const mainForm = document.getElementById('main-form');
+        const invalidView = document.getElementById('invalid-token-view');
+
+        // Comprobar si llegamos aquí con un hash de recuperación válido
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Supabase extrae automáticamente la sesión del hash de la URL (#access_token=...)
+            const { data, error } = await supabaseClient.auth.getSession();
+            
+            if (error || !data.session) {
+                // No hay sesión en la URL (link inválido o expirado)
+                invalidView.style.display = 'block';
+            } else {
+                // Link válido, mostrar el formulario
+                mainForm.style.display = 'block';
+            }
+        });
+
+        // Función para actualizar la contraseña
+        async function updatePassword() {
+            const newPassword = passwordInput.value.trim();
+            
+            if (newPassword.length < 6) {
+                showMessage("La contraseña debe tener al menos 6 caracteres.", "error");
+                return;
+            }
+
+            // Cambiar estado del botón
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Actualizando...";
+            showMessage("Actualizando contraseña...", "loading");
+
+            // Llamada a Supabase para actualizar el usuario actual
+            const { data, error } = await supabaseClient.auth.updateUser({
+                password: newPassword
+            });
+
+            if (error) {
+                showMessage("Error: " + error.message, "error");
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Guardar Contraseña";
+            } else {
+                showMessage("¡Contraseña actualizada con éxito! Ya puedes volver al juego.", "success");
+                submitBtn.style.display = 'none';
+                passwordInput.disabled = true;
+                
+                // Desconectar al usuario por seguridad
+                await supabaseClient.auth.signOut();
+            }
+        }
+
+        // Función auxiliar para mensajes
+        function showMessage(text, type) {
+            statusMsg.textContent = text;
+            statusMsg.className = type;
+        }
+    </script>
+</body>
+</html>
