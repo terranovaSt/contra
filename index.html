@@ -179,11 +179,17 @@
 
     <div class="container">
         <div class="glass-panel">
-            <h2>Actualizar Contraseña</h2>
+            <h2 id="page-title">Actualizar Contraseña</h2>
             
             <div id="invalid-token-view">
                 <p class="subtitle" style="color: var(--error-color); margin-top: 20px;">
                     El enlace es inválido o ha expirado. Por favor, solicita uno nuevo desde el juego.
+                </p>
+            </div>
+            
+            <div id="verification-view" style="display: none; text-align: center;">
+                <p class="subtitle" style="color: var(--success-color); margin-top: 20px; font-size: 18px;">
+                    ¡Tu cuenta ha sido verificada con éxito!<br><br>Ya puedes cerrar esta ventana y regresar al juego para iniciar sesión.
                 </p>
             </div>
 
@@ -211,17 +217,28 @@
         const passwordInput = document.getElementById('new-password');
         const mainForm = document.getElementById('main-form');
         const invalidView = document.getElementById('invalid-token-view');
+        const verificationView = document.getElementById('verification-view');
+        const pageTitle = document.getElementById('page-title');
 
         // Comprobar si llegamos aquí con un hash de recuperación válido
         window.addEventListener('DOMContentLoaded', async () => {
+            const hash = window.location.hash;
+            const isSignup = hash.includes("type=signup");
+            const isRecovery = hash.includes("type=recovery");
+            
             // Supabase extrae automáticamente la sesión del hash de la URL (#access_token=...)
             const { data, error } = await supabaseClient.auth.getSession();
             
             if (error || !data.session) {
                 // No hay sesión en la URL (link inválido o expirado)
                 invalidView.style.display = 'block';
+            } else if (isSignup) {
+                // Link de verificación de cuenta exitoso
+                pageTitle.textContent = "Verificación Exitosa";
+                verificationView.style.display = 'block';
             } else {
-                // Link válido, mostrar el formulario
+                // Link de recuperación, mostrar el formulario
+                pageTitle.textContent = "Actualizar Contraseña";
                 mainForm.style.display = 'block';
             }
         });
